@@ -66,3 +66,7 @@ This is SNEAKBIT, a top-down adventure-action game with close- and long-range co
 Other projects we work on may be installed from Git as ordinary dependencies. Treat the lockfile as the record of the version that ships: after updating one, push its change, update the dependency here, and commit `package-lock.json`.
 
 - Steam Tools, `../steam-tools`, https://github.com/curzel-it/steam-tools - Steam and Steamworks packaging, build-upload, and store-asset tools
+
+## Headless Chrome
+
+- Always launch Chrome with `--disable-features=MacAppCodeSignClone`. Without it, macOS Chrome copies itself into `com.google.Chrome.code_sign_clone` under the temp folder on every launch, and killed or automated runs leave those copies behind.
