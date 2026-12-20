@@ -121,6 +121,7 @@ async function build() {
   // `./<bundle>` resolves to root where esbuild wrote it either way.
   rewriteScript(join(OUT_DIR, "index.html"), "./js/main.js", `./${bundleName}`);
   rewriteScript(join(OUT_DIR, "account", "index.html"), "./js/siteAccount.js", `./${siteBundle}`);
+  rewriteScript(join(OUT_DIR, "delete-account", "index.html"), "./js/siteAccount.js", `./${siteBundle}`);
 
   console.log(`\nbuilt _site/ — game ${bundleName}, account ${siteBundle}`);
 }

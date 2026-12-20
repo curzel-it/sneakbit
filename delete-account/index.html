@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SneakBit — Delete your account</title>
+    <meta name="description" content="Delete your SneakBit account and cloud save.">
+    <link rel="icon" href="/favicon.ico">
+    <base href="/">
+    <link rel="stylesheet" href="/site.css">
+    <style>
+        .account-intro { text-align: center; padding: 8px 0 0; color: #888; font-size: 13px; max-width: 420px; margin: 0 auto; }
+    </style>
+</head>
+
+<body>
+    <nav class="site-nav">
+        <a class="brand" href="/">SneakBit</a>
+        <span id="account-link"></span>
+    </nav>
+    <main>
+        <h1 class="account-intro">Delete your SneakBit account</h1>
+        <p class="account-intro">Sign in, then confirm with your password. This permanently deletes your account, its cloud save and any pending password reset from our server; progress saved on your devices stays there. Forgot your password? Reset it from the sign-in form, or write to <a href="mailto:saffo.montesi@gmail.com">saffo.montesi@gmail.com</a> from your account's email and we'll delete it for you.</p>
+        <div id="account-app" data-delete></div>
+    </main>
+    <script type="module" src="./js/siteAccount.js"></script>
+</body>
+
+</html>
