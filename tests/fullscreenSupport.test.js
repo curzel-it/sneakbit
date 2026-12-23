@@ -9,7 +9,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isFullscreenSupported } from "../js/fullscreen.js";
+import { isFullscreen, isFullscreenSupported, toggleFullscreen } from "../js/fullscreen.js";
 
 // The module reads the bare `document` global at call time, so a stub on
 // globalThis is what a browser looks like from here. Returns a restore fn.
@@ -74,4 +74,13 @@ test("a prefixed engine that says no is still a no", () => {
   });
   assert.equal(isFullscreenSupported(), false);
   restore();
+});
+
+test("the Mac app's window answers for the screen", async () => {
+  let full = false;
+  globalThis.__shellScreen = { full: () => full, toggle: () => { full = !full; } };
+  assert.equal(isFullscreenSupported(), true);
+  await toggleFullscreen();
+  assert.equal(isFullscreen(), true);
+  delete globalThis.__shellScreen;
 });

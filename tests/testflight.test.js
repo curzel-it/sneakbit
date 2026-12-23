@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { appStoreToken, archiveArguments, exportArguments } from "../tools/testflight.mjs";
+import { appStoreToken, archiveArguments, exportArguments, platformsFrom } from "../tools/testflight.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ENV = {
@@ -26,6 +26,18 @@ test("the archive targets the bumped build of SneakBit and signs with the API ke
   assert.equal(args[args.indexOf("-authenticationKeyPath") + 1], ENV.ASC_KEY_PATH);
   assert.equal(args[args.indexOf("-authenticationKeyID") + 1], "key");
   assert.equal(args[args.indexOf("-authenticationKeyIssuerID") + 1], "issuer");
+});
+
+test("the Mac archive builds for macOS under its own name", () => {
+  const { archive, args } = archiveArguments(ENV, 76, "mac");
+  assert.equal(archive, "/archives/SneakBit-mac-76.xcarchive");
+  assert.equal(args[args.indexOf("-destination") + 1], "generic/platform=macOS");
+});
+
+test("iOS ships by default, the Mac when asked", () => {
+  assert.deepEqual(platformsFrom([]), ["ios"]);
+  assert.deepEqual(platformsFrom(["--mac"]), ["mac"]);
+  assert.deepEqual(platformsFrom(["--all"]), ["ios", "mac"]);
 });
 
 test("the export uploads that archive with the shared export options", () => {

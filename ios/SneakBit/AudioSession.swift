@@ -18,6 +18,7 @@ import AVFoundation
 enum AudioSession {
     /// Activate a game-appropriate audio session. Safe to call once at launch.
     static func activate() {
+        #if !os(macOS)
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
@@ -27,5 +28,6 @@ enum AudioSession {
             // respecting) behaviour. Nothing else in the app depends on this.
             print("AudioSession: failed to activate — \(error)")
         }
+        #endif
     }
 }

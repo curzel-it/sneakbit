@@ -15,8 +15,16 @@ struct SneakBitApp: App {
     }
 
     var body: some Scene {
+        #if os(macOS)
+        // One window: two would be two games writing the same save.
+        Window("SneakBit", id: "game") {
+            ContentView()
+        }
+        .defaultSize(width: 1280, height: 720)
+        #else
         WindowGroup {
             ContentView()
         }
+        #endif
     }
 }

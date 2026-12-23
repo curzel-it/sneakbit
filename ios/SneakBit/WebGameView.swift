@@ -11,6 +11,12 @@
 import SwiftUI
 import WebKit
 
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
+
 /// Name js/haptics.js posts to: `window.webkit.messageHandlers.haptics`.
 /// Its presence is also what tells the web build it's running inside this
 /// shell and should prefer the bridge over navigator.vibrate.
@@ -19,6 +25,7 @@ let kHapticsHandler = "haptics"
 /// Name js/nativeBridge.js posts the save mirror to.
 let kSaveMirrorHandler = "saveMirror"
 
+#if !os(macOS)
 /// Turns a haptic request from the web build into taptic-engine feedback.
 ///
 /// The message body is the kind js/haptics.js sends — "tap" for a d-pad step
@@ -47,6 +54,7 @@ final class HapticsHandler: NSObject, WKScriptMessageHandler {
         generator.prepare()
     }
 }
+#endif
 
 /// Persists the save the web build hands over, so the playthrough survives a
 /// cleared or corrupted WebKit store. Fire-and-forget by design: the mirror is
@@ -66,8 +74,8 @@ final class SaveMirrorHandler: NSObject, WKScriptMessageHandler {
     }
 }
 
-struct WebGameView: UIViewRepresentable {
-    func makeUIView(context: Context) -> WKWebView {
+struct WebGameView {
+    func makeWebView(_ coordinator: Coordinator) -> WKWebView {
         let config = WKWebViewConfiguration()
 
         // Serve the bundled web/ tree over app:// (offline, real host).
@@ -77,16 +85,27 @@ struct WebGameView: UIViewRepresentable {
         // Vibration API nor gamepad rumble, so js/haptics.js posts here instead
         // and we drive the taptic engine — impact feedback rather than a buzz,
         // which is the better control on this hardware anyway.
+        #if !os(macOS)
         config.userContentController.add(HapticsHandler(), name: kHapticsHandler)
+        #endif
 
         // Save mirror. BundleSchemeHandler serves the game its saved state at
         // boot, but WebKit drops request bodies from scheme-handler tasks, so
         // the write half comes back over a message handler instead.
         config.userContentController.add(SaveMirrorHandler(), name: kSaveMirrorHandler)
 
+        #if os(macOS)
+        config.userContentController.add(coordinator.screen, name: kScreenPort)
+        config.userContentController.addUserScript(WKUserScript(source: kScreenShim,
+                                                                injectionTime: .atDocumentStart,
+                                                                forMainFrameOnly: true))
+        #endif
+
         // Games autoplay music/SFX and render the canvas inline — never use the
         // native fullscreen media UI or require a tap before audio.
+        #if !os(macOS)
         config.allowsInlineMediaPlayback = true
+        #endif
         config.mediaTypesRequiringUserActionForPlayback = []
         config.suppressesIncrementalRendering = false
 
@@ -97,7 +116,15 @@ struct WebGameView: UIViewRepresentable {
         // unmirrored save is orphaned.
 
         let webView = WKWebView(frame: .zero, configuration: config)
-        webView.navigationDelegate = context.coordinator
+        webView.navigationDelegate = coordinator
+        webView.uiDelegate = coordinator
+        webView.allowsBackForwardNavigationGestures = false
+        webView.allowsLinkPreview = false
+
+        #if os(macOS)
+        webView.underPageBackgroundColor = .black
+        coordinator.screen.attach(to: webView)
+        #else
         // Opaque on purpose: the game paints every pixel and the background
         // below is black anyway, so there's nothing to blend against. Leaving
         // it transparent makes the compositor blend the whole web view every
@@ -113,8 +140,7 @@ struct WebGameView: UIViewRepresentable {
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.maximumZoomScale = 1
         webView.scrollView.minimumZoomScale = 1
-        webView.allowsBackForwardNavigationGestures = false
-        webView.allowsLinkPreview = false
+        #endif
 
         // Surface the page console in Xcode during development.
         #if DEBUG
@@ -127,11 +153,52 @@ struct WebGameView: UIViewRepresentable {
         return webView
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    static func openOutside(_ url: URL) {
+        #if os(macOS)
+        NSWorkspace.shared.open(url)
+        #else
+        UIApplication.shared.open(url)
+        #endif
+    }
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+        #if os(macOS)
+        let screen = NativeScreen()
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            screen.tell()
+        }
+
+        // WKWebView on the Mac has no file picker of its own.
+        func webView(_ webView: WKWebView,
+                     runOpenPanelWith parameters: WKOpenPanelParameters,
+                     initiatedByFrame frame: WKFrameInfo,
+                     completionHandler: @escaping @MainActor @Sendable ([URL]?) -> Void) {
+            let panel = NSOpenPanel()
+            panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+            panel.canChooseDirectories = false
+            panel.begin { response in
+                completionHandler(response == .OK ? panel.urls : nil)
+            }
+        }
+        #endif
+
+        // target="_blank" links open in the browser. Pages of the game's own
+        // origin aren't all bundled, so those go to the site.
+        func webView(_ webView: WKWebView,
+                     createWebViewWith configuration: WKWebViewConfiguration,
+                     for navigationAction: WKNavigationAction,
+                     windowFeatures: WKWindowFeatures) -> WKWebView? {
+            guard let url = navigationAction.request.url,
+                  var parts = URLComponents(url: url, resolvingAgainstBaseURL: true)
+            else { return nil }
+            if parts.scheme == kAppScheme { parts.scheme = "https" }
+            if parts.scheme == "http" || parts.scheme == "https", let outside = parts.url {
+                WebGameView.openOutside(outside)
+            }
+            return nil
+        }
+
         // The game never legitimately navigates away from the bundled origin.
         // Keep it inside app:// (and let WebSocket/fetch to the relay through —
         // those aren't navigations); open any real http(s) link externally.
@@ -144,7 +211,7 @@ struct WebGameView: UIViewRepresentable {
             if url.scheme == kAppScheme {
                 decisionHandler(.allow)
             } else if url.scheme == "http" || url.scheme == "https" {
-                UIApplication.shared.open(url)
+                WebGameView.openOutside(url)
                 decisionHandler(.cancel)
             } else {
                 decisionHandler(.cancel)
@@ -152,3 +219,17 @@ struct WebGameView: UIViewRepresentable {
         }
     }
 }
+
+#if os(macOS)
+extension WebGameView: NSViewRepresentable {
+    func makeNSView(context: Context) -> WKWebView { makeWebView(context.coordinator) }
+    func updateNSView(_ nsView: WKWebView, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator() }
+}
+#else
+extension WebGameView: UIViewRepresentable {
+    func makeUIView(context: Context) -> WKWebView { makeWebView(context.coordinator) }
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator() }
+}
+#endif
