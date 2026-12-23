@@ -26,6 +26,18 @@ const KEYS = ["ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_PATH", "XCODE_ARCHIVES", "
 const PATH_KEYS = ["ASC_KEY_PATH", "XCODE_ARCHIVES", "EXPORT_OPTIONS"];
 const FAILED_STATES = new Set(["FAILED", "INVALID"]);
 
+/** @typedef {"ios" | "mac"} Platform */
+const PLATFORMS = {
+  ios: { destination: "generic/platform=iOS", asc: "IOS", suffix: "" },
+  mac: { destination: "generic/platform=macOS", asc: "MAC_OS", suffix: "-mac" },
+};
+
+/** @param {string[]} argv @returns {Platform[]} */
+export function platformsFrom(argv) {
+  if (argv.includes("--all")) return ["ios", "mac"];
+  return argv.includes("--mac") ? ["mac"] : ["ios"];
+}
+
 /** @param {Record<string, string>} env */
 function authentication(env) {
   return [
@@ -36,14 +48,15 @@ function authentication(env) {
   ];
 }
 
-/** @param {Record<string, string>} env @param {number} build */
-export function archiveArguments(env, build) {
-  const archive = join(localPath(env.XCODE_ARCHIVES), `${XCODE_SCHEME}-${build}.xcarchive`);
+/** @param {Record<string, string>} env @param {number} build @param {Platform} [platform] */
+export function archiveArguments(env, build, platform = "ios") {
+  const { destination, suffix } = PLATFORMS[platform];
+  const archive = join(localPath(env.XCODE_ARCHIVES), `${XCODE_SCHEME}${suffix}-${build}.xcarchive`);
   return {
     archive,
     args: [
       "archive", "-project", join(ROOT, XCODE_PROJECT), "-scheme", XCODE_SCHEME,
-      "-configuration", "Release", "-destination", "generic/platform=iOS", "-archivePath", archive,
+      "-configuration", "Release", "-destination", destination, "-archivePath", archive,
       ...authentication(env),
     ],
   };
@@ -100,17 +113,17 @@ async function signIn(env) {
   return data.attributes.name;
 }
 
-/** @param {Record<string, string>} env @param {number} build */
-async function waitForBuild(env, build) {
+/** @param {Record<string, string>} env @param {number} build @param {Platform} platform */
+async function waitForBuild(env, build, platform) {
   const deadline = Date.now() + 15 * 60 * 1000;
-  const query = new URLSearchParams({ "filter[app]": ASC_APP_ID, "filter[version]": String(build), limit: "5" });
+  const query = new URLSearchParams({ "filter[app]": ASC_APP_ID, "filter[version]": String(build), "filter[preReleaseVersion.platform]": PLATFORMS[platform].asc, limit: "5" });
   while (Date.now() < deadline) {
     const response = await appStore(env, `/builds?${query}`);
     const candidate = response.data?.find((item) => item.attributes?.version === String(build));
     const state = candidate?.attributes?.processingState;
     if (state === "VALID") return candidate;
     if (FAILED_STATES.has(state)) throw new Error(`TestFlight processing ended in ${state}`);
-    console.log(`  build ${build}: ${state || "waiting for Apple"}`);
+    console.log(`  ${platform} build ${build}: ${state || "waiting for Apple"}`);
     await new Promise((resolvePromise) => setTimeout(resolvePromise, 15000));
   }
   throw new Error(`build ${build} did not finish processing within 15 minutes`);
@@ -141,36 +154,42 @@ async function check() {
   }
 }
 
-async function release() {
+/** @param {Platform[]} platforms */
+async function release(platforms) {
   const env = loadReleaseEnv(KEYS, PATH_KEYS);
   await run("xcodebuild", ["-version"]);
   await signIn(env);
 
   const build = buildIos();
-  const { archive, args } = archiveArguments(env, build);
-  if (existsSync(archive)) throw new Error(`archive already exists: ${archive}`);
-  console.log(`[1/4] archive ${basename(archive)}`);
-  await run("xcodebuild", args);
+  const archives = platforms.map((platform) => ({ platform, ...archiveArguments(env, build, platform) }));
+  for (const { archive } of archives) if (existsSync(archive)) throw new Error(`archive already exists: ${archive}`);
 
-  const exported = mkdtempSync(join(tmpdir(), "sneakbit-testflight-"));
-  try {
-    console.log("[2/4] export and upload");
-    await run("xcodebuild", exportArguments(env, archive, exported));
-  } finally {
-    rmSync(exported, { recursive: true, force: true });
+  for (const { platform, archive, args } of archives) {
+    console.log(`[1/4] ${platform}: archive ${basename(archive)}`);
+    await run("xcodebuild", args);
+
+    const exported = mkdtempSync(join(tmpdir(), "sneakbit-testflight-"));
+    try {
+      console.log(`[2/4] ${platform}: export and upload`);
+      await run("xcodebuild", exportArguments(env, archive, exported));
+    } finally {
+      rmSync(exported, { recursive: true, force: true });
+    }
   }
 
-  console.log("[3/4] wait for TestFlight processing");
-  const accepted = await waitForBuild(env, build);
-  console.log(`[4/4] distribute to ${Object.keys(BETA_GROUPS).join(" and ")}`);
-  for (const group of Object.values(BETA_GROUPS)) await addToGroup(env, group, accepted.id);
-  console.log(`done -> TestFlight build ${build} is VALID`);
-  console.log(`archive: ${archive}`);
+  for (const { platform, archive } of archives) {
+    console.log(`[3/4] ${platform}: wait for TestFlight processing`);
+    const accepted = await waitForBuild(env, build, platform);
+    console.log(`[4/4] ${platform}: distribute to ${Object.keys(BETA_GROUPS).join(" and ")}`);
+    for (const group of Object.values(BETA_GROUPS)) await addToGroup(env, group, accepted.id);
+    console.log(`done -> ${platform} TestFlight build ${build} is VALID`);
+    console.log(`archive: ${archive}`);
+  }
   console.log("commit the build-number and Electron version changes before the next release");
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  (process.argv.includes("--check") ? check() : release()).catch((error) => {
+  (process.argv.includes("--check") ? check() : release(platformsFrom(process.argv.slice(2)))).catch((error) => {
     console.error(`testflight: ${error.message}`);
     process.exitCode = 1;
   });

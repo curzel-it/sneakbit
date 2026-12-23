@@ -23,7 +23,11 @@ const docEl = () => document.documentElement;
 //     and is refused on every single call. `fullscreenEnabled` is how the
 //     browser says so up front instead of once per press. Absent on engines
 //     old enough to still need the prefix, and absent means allowed.
+// The Mac app fullscreens its own window and says so through this.
+const shellScreen = () => globalThis.__shellScreen;
+
 export function isFullscreenSupported() {
+  if (shellScreen()) return true;
   if (typeof document === "undefined") return false;
   const el = docEl();
   if (!el.requestFullscreen && !el.webkitRequestFullscreen) return false;
@@ -33,6 +37,7 @@ export function isFullscreenSupported() {
 }
 
 export function isFullscreen() {
+  if (shellScreen()) return shellScreen().full();
   if (typeof document === "undefined") return false;
   return !!(document.fullscreenElement || document.webkitFullscreenElement);
 }
@@ -52,6 +57,7 @@ function exit() {
 // browsers reject when not driven by a user gesture). Swallows the
 // rejection — a failed fullscreen toggle should never break the menu.
 export function toggleFullscreen() {
+  if (shellScreen()) return Promise.resolve(shellScreen().toggle());
   try {
     return Promise.resolve(isFullscreen() ? exit() : request()).catch(() => {});
   } catch {
@@ -78,6 +84,11 @@ let restorePending = false;
 
 export function installFullscreenRestore() {
   if (typeof window === "undefined") return;
+  if (shellScreen()) {
+    // Left unhandled, a Mac window takes Escape to leave fullscreen.
+    window.addEventListener("keydown", (e) => { if (e.code === "Escape") e.preventDefault(); }, true);
+    return;
+  }
   installEscapeCapture();
   try { restorePending = sessionStorage.getItem(RESTORE_KEY) === "1"; } catch { /* ignore */ }
   window.addEventListener("pagehide", () => {

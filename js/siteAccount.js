@@ -46,6 +46,7 @@ export function mountAuthLink(container) {
 // like accountPanel — minus the overlay chrome (this IS the page).
 export function mountAccountPage(container) {
   injectStyles();
+  deleting = "delete" in container.dataset;
   buildPage(container);
   // Reset deep link (?reset=<token> from a password-reset email) opens straight
   // to the reset view; a signed-in visitor lands on their account; everyone else
@@ -69,6 +70,8 @@ const views = {};
 const w = {};            // per-view widget refs (inputs, error <p>, …)
 let currentView = null;
 let resetToken = null;
+/** The /delete-account/ page opens the account view straight on the delete confirmation. */
+let deleting = false;
 
 // — Build ————————————————————————————————————————————————————————————————
 
@@ -252,6 +255,7 @@ function showView(name) {
   showOnly(views, name);
   clearErrors();
   if (name === "account") renderAccountView();
+  if (name === "account" && deleting) showDeleteConfirm(true);
   else if (name === "editName") renderEditNameView();
   else if (name === "editPassword") renderEditPasswordView();
 }
