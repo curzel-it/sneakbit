@@ -24,7 +24,7 @@
     "serve": "node tools/serve.mjs",
     "dev": "node tools/serve.mjs",
     "electron": "npm run build && electron .",
-    "dist": "rm -rf dist && npm run build && electron-builder --mac --win --linux",
+    "dist": "rm -rf dist && npm run build && electron-builder --mac --win --linux && node tools/notarize.mjs",
     "steam": "steam-upload",
     "steam:smoketest": "steam-upload --live smoketest",
     "itch": "node tools/itch.mjs"
@@ -44,7 +44,8 @@
     "mac": {
       "target": [{ "target": "dir", "arch": ["arm64"] }],
       "category": "public.app-category.games",
-      "identity": "-"
+      "identity": "Federico Curzel (9L5V9XNS25)",
+      "forceCodeSigning": true
     },
     "win": {
       "target": [{ "target": "dir", "arch": ["x64"] }]
