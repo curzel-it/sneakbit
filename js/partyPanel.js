@@ -191,6 +191,11 @@ function buildSingleView() {
 
   spOnlineHostBtn = hostButton("party-online-coop", "Online co-op", onHostOnlineClick);
 
+  // Local co-op needs a shared keyboard or a pad each: not offered on phones.
+  const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  const hostButtons = [spOnlineHostBtn];
+  if (!touch) hostButtons.push(hostButton("party-offline-coop", "Offline co-op", onOfflineCoopClick));
+
   return el("div", { class: "party-view", dataset: { view: "single" } }, [
     el("h1", { text: "Multiplayer" }),
     el("p", { class: "party-hint", text: "Join an online game with an invite code from a friend:" }),
@@ -200,10 +205,7 @@ function buildSingleView() {
     ]),
     spErrorEl,
     el("p", { class: "party-hint", text: "…or host a match:" }),
-    el("div", { class: "party-stack" }, [
-      spOnlineHostBtn,
-      hostButton("party-offline-coop", "Offline co-op", onOfflineCoopClick),
-    ]),
+    el("div", { class: "party-stack" }, hostButtons),
   ]);
 }
 
