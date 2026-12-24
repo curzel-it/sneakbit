@@ -54,6 +54,7 @@ This is SNEAKBIT, a top-down adventure-action game with close- and long-range co
 - Modules imported by pure Node tests must not touch `document` at import time
 - Asset loading belongs to `js/assets.js` and data loading to `js/data.js`; game features ask those modules by name instead of creating images or fetching data themselves
 - Audio loading is likewise a dedicated concern; do not scatter asset fetches through gameplay features
+- Music is one musicbox station (`js/musicStation.js`), with no per-zone tracks; the iOS, Mac and Android apps play it natively
 
 ## Documentation
 
@@ -65,6 +66,7 @@ This is SNEAKBIT, a top-down adventure-action game with close- and long-range co
 
 Other projects we work on may be installed from Git as ordinary dependencies. Treat the lockfile as the record of the version that ships: after updating one, push its change, update the dependency here, and commit `package-lock.json`.
 
+- MusicBox, `../musicbox`, https://github.com/curzel-it/musicbox - the music; update with `npm install github:curzel-it/musicbox`, then `node tools/musicOpener.mjs`. The iOS and Android builds compile the `../musicbox` checkout itself, so keep it at the commit the lockfile pins
 - Steam Tools, `../steam-tools`, https://github.com/curzel-it/steam-tools - Steam and Steamworks packaging, build-upload, and store-asset tools
 
 ## Headless Chrome

@@ -105,7 +105,6 @@ function makeFlatZone(cols = 20, rows = 20) {
     construction: Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0)),
     biomeCol: Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0)),
     constructionRow: Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0)),
-    soundtrack: null,
     lightConditions: "Day",
     ephemeralState: false,
     _cutscenesRaw: [],

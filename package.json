@@ -64,6 +64,7 @@
     "electron": "^42.3.2",
     "electron-builder": "^26.8.1",
     "esbuild": "0.28.1",
+    "musicbox": "github:curzel-it/musicbox",
     "ssh2": "1.17.0"
   }
 }

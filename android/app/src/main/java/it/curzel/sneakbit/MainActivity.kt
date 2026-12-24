@@ -53,6 +53,7 @@ private const val NATIVE_BRIDGE_NAME = "SneakBitNative"
 class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var music: NativeMusic
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,6 +80,8 @@ class MainActivity : ComponentActivity() {
             // whatever page is loaded, which is why BundleWebViewClient keeps
             // navigation pinned to the asset host.
             addJavascriptInterface(NativeBridge(applicationContext), NATIVE_BRIDGE_NAME)
+            // The music, played natively rather than as musicbox's wasm.
+            music = NativeMusic(this).also { addJavascriptInterface(it, "musicboxNative") }
             loadUrl(ENTRY_URL)
         }
         setContentView(webView)
@@ -114,14 +117,17 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         webView.onPause()
+        music.away()
     }
 
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        music.back()
     }
 
     override fun onDestroy() {
+        music.release()
         // Detach before destroy to avoid leaking the activity through the WebView.
         (webView.parent as? android.view.ViewGroup)?.removeView(webView)
         webView.destroy()

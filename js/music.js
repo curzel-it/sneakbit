@@ -1,119 +1,103 @@
-// Background music. Tracks live in assets/audio/<name>.mp3 — zone JSON
-// names the track without extension. Cross-fades on track change and
-// loops indefinitely.
+// Background music: one continuous musicbox station, the same wherever the
+// player is.
 //
-// First playback waits for a user gesture (keypress / click) to satisfy
-// browser autoplay rules; we listen once and start whatever's queued. The
-// desktop app is exempt — see installMusic.
+// On the web nothing sounds before the first keypress or tap; the desktop and
+// mobile apps start on their own.
 
 import { getSettings } from "./settings.js";
 import { getNativeState } from "./nativeBridge.js";
+import * as engine from "./musicEngine.js";
+import { GENRES, LENGTH, packSong, songAfter, unpackSong } from "./musicStation.js";
+import { OPENER, OPENER_MUSICBOX } from "./musicOpener.js";
 
-const cache = new Map();
-let current = null;       // { name, audio }
-let pending = null;       // name queued before first gesture
-let gestureReady = false;
-const FADE_MS = 600;
+const KEPT_KEY = "sneakbit.music.next.v1";
+const KEEP_EVERY_MS = 5000;
+
+const session = `sneakbit:${Date.now()}`;
+let installed = false;
+let unlocked = false;
+let playing = false;
+let starting = null;
+let opened = null;
+let last = null;
+let audioContext = null;
 
 export function installMusic() {
-  // Electron runs with `no-user-gesture-required`, and the desktop app starts
-  // unmuted (settings.js defaultMuted), so the opening track can play the
-  // moment the zone loads — a Steam game that stays silent until you happen to
-  // press a key reads as broken. The listeners below stay wired anyway: if a
-  // play() is refused after all, playTrack hands the track back to them.
-  if (getNativeState()?.platform === "electron") gestureReady = true;
-
-  const start = () => {
-    if (gestureReady) return;
-    gestureReady = true;
-    if (pending) {
-      const name = pending; pending = null;
-      playTrack(name);
-    }
-    window.removeEventListener("keydown", start, true);
-    window.removeEventListener("pointerdown", start, true);
-  };
-  window.addEventListener("keydown", start, true);
-  window.addEventListener("pointerdown", start, true);
-}
-
-export function playTrack(name) {
-  if (!name) return stopTrack();
-  if (current && current.name === name) return;
-  if (!gestureReady) { pending = name; return; }
-
-  const next = ensure(name);
-  next.loop = true;
-  const target = musicVolume();
-  // Belt-and-suspenders mute: setting `.muted = true` in addition to
-  // `volume = 0` hard-mutes the element. On iOS Safari calling `.play()`
-  // on a track whose `.muted` is false can leak a brief blip during the
-  // volume ramp even when we set volume to 0 first — happens on the very
-  // first track of a first-launch mobile visit. Hard-mute prevents it.
-  next.muted = target === 0;
-  next.volume = 0;
-  next.play().catch(() => requeueForGesture(name, next));
-  fadeTo(next, target, FADE_MS);
-
-  if (current) {
-    const prev = current.audio;
-    fadeTo(prev, 0, FADE_MS, () => { try { prev.pause(); } catch {} });
-  }
-  current = { name, audio: next };
-}
-
-export function stopTrack() {
-  if (!current) return;
-  const audio = current.audio;
-  fadeTo(audio, 0, FADE_MS, () => { try { audio.pause(); } catch {} });
-  current = null;
-}
-
-// A refused play() would otherwise leave `current` pointing at a track nobody
-// is playing, so nothing ever starts it again. Put it back in the queue and
-// re-arm the gesture path instead. Only reachable when a shell's autoplay
-// policy is stricter than installMusic assumed.
-function requeueForGesture(name, audio) {
-  if (current?.audio !== audio) return;
-  current = null;
-  pending = name;
-  gestureReady = false;
+  installed = true;
+  unlocked = engine.isNativeEngine() || getNativeState()?.platform === "electron";
+  engine.useAudioContext(ensureContext);
+  for (const type of ["keydown", "pointerdown", "touchend"]) window.addEventListener(type, onGesture, true);
+  setInterval(keepNextSong, KEEP_EVERY_MS);
+  // Loaded ahead, so the first gesture has nothing left to wait for.
+  engine.load().catch((e) => console.warn("[music]", e));
+  refreshMusicVolume();
 }
 
 export function refreshMusicVolume() {
-  if (!current) return;
-  const v = musicVolume();
-  current.audio.muted = v === 0;
-  current.audio.volume = v;
+  if (!installed) return;
+  const volume = musicVolume();
+  engine.setVolume(volume);
+  if (volume === 0) {
+    if (!playing) return;
+    keepNextSong();
+    engine.stop();
+    playing = false;
+  } else if (unlocked && !playing) {
+    starting ??= start()
+      .catch((e) => console.warn("[music]", e))
+      .finally(() => { starting = null; });
+  }
+}
+
+// Safari unlocks an AudioContext only from inside a gesture, so it is made and
+// resumed here rather than once the engine asks for it.
+function onGesture() {
+  unlocked = true;
+  if (!engine.isNativeEngine() && musicVolume() > 0) {
+    const context = ensureContext();
+    if (context?.state === "suspended") context.resume().catch(() => {});
+  }
+  refreshMusicVolume();
+}
+
+function ensureContext() {
+  const Ctor = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (!audioContext && Ctor) audioContext = new Ctor();
+  return audioContext;
+}
+
+async function start() {
+  await engine.load();
+  if (!opened) {
+    engine.tune({ genres: GENRES, length: LENGTH, next: (seed) => songAfter(session, seed) });
+    opened = await openingSong();
+  }
+  if (musicVolume() === 0) return;
+  engine.setVolume(musicVolume());
+  engine.play(last ? songAfter(session, last) : opened);
+  playing = true;
+}
+
+// The song the last launch measured to come next, else the one shipped measured.
+async function openingSong() {
+  let stored = null;
+  try { stored = localStorage.getItem(KEPT_KEY); } catch { /* ignore */ }
+  const kept = unpackSong(stored, OPENER_MUSICBOX);
+  if (kept && (await engine.prepare(kept.seed, kept.levels))) return kept.seed;
+  await engine.prepare(OPENER.seed, OPENER.levels);
+  return OPENER.seed;
+}
+
+function keepNextSong() {
+  if (!playing) return;
+  const now = engine.nowPlaying();
+  if (now?.seed) last = now.seed;
+  if (!now?.next?.levels) return;
+  try { localStorage.setItem(KEPT_KEY, packSong(now.next, OPENER_MUSICBOX)); } catch { /* ignore */ }
 }
 
 function musicVolume() {
   const s = getSettings();
   if (s.muted) return 0;
-  return clamp(s.musicVolume ?? 0.4, 0, 1);
+  return Math.min(1, Math.max(0, s.musicVolume ?? 0.4));
 }
-
-function ensure(name) {
-  let a = cache.get(name);
-  if (!a) {
-    const fileName = name.endsWith(".mp3") ? name : `${name}.mp3`;
-    a = new Audio(`./assets/audio/${fileName}`);
-    a.preload = "auto";
-    cache.set(name, a);
-  }
-  return a;
-}
-
-function fadeTo(audio, target, ms, done) {
-  const from = audio.volume;
-  const start = performance.now();
-  const step = () => {
-    const t = Math.min(1, (performance.now() - start) / ms);
-    audio.volume = clamp(from + (target - from) * t, 0, 1);
-    if (t < 1) requestAnimationFrame(step);
-    else if (done) done();
-  };
-  requestAnimationFrame(step);
-}
-
-function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }

@@ -40,7 +40,6 @@ const NO_CONSTRUCTION = "0";
 
 const BIOME_SHEET_ID = 1002;
 const CONSTRUCTION_SHEET_ID = 1003;
-const DUNGEON_SOUNDTRACK = "pol_the_dojo_short.mp3";
 const DEFAULT_RETURN_ZONE = 1001; // STARTING_ZONE_ID — where the doors lead.
 
 // Room geometry (interior tiles). Generous enough to walk around a box.
@@ -148,7 +147,6 @@ function build(id, rooms, returnZone, templates) {
     entities,
     cutscenes: [],
     light_conditions: "Day",
-    soundtrack: DUNGEON_SOUNDTRACK,
     ephemeral_state: true,
     revision: 0,
   };

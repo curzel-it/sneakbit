@@ -178,7 +178,7 @@ export function installMenu(stateGetter) {
       <h1>Credits</h1>
       <ul class="menu-credits">
         <li>Developed by <a href="https://curzel.it" target="_blank" rel="noopener">Federico Curzel</a></li>
-        <li>Music by <a href="https://www.filippovicarelli.com/8bit-game-background-music" target="_blank" rel="noopener">Filippo Vicarelli</a></li>
+        <li>Music by MusicBox, on <a href="https://radio.curzel.it" target="_blank" rel="noopener">radio.curzel.it</a></li>
         <li>Sound effects by <a href="https://opengameart.org/content/512-sound-effects-8-bit-style" target="_blank" rel="noopener">SubspaceAudio</a></li>
         <li>Font by <a href="https://dl.dafont.com/dl/?f=pixel_operator" target="_blank" rel="noopener">HarvettFox96</a></li>
         <li><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></li>

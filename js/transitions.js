@@ -12,7 +12,6 @@ import { loadZone } from "./data.js";
 import { buildZone, isWalkable, isEntityBlocked, isTeleporterLocked } from "./zone.js";
 import { el } from "./dom.js";
 import { playSfx } from "./audio.js";
-import { playTrack } from "./music.js";
 import { setupPuzzles } from "./puzzles.js";
 import { setupCutscenes } from "./cutscenes.js";
 import { isCreativeMode } from "./creativeMode.js";
@@ -138,7 +137,6 @@ export async function travelTo(state, destination, opts = {}) {
         s.lastTile = { x: s.player.tileX, y: s.player.tileY };
       }
     }
-    if (zone.soundtrack) playTrack(zone.soundtrack);
     const [spawnX, spawnY] = resolveSpawn(zone, destination, sourceZoneId);
     // Mirror Rust zone.spawn_point: remember the entry tile so that death
     // respawn can drop the player back at the door they came in through,

@@ -79,7 +79,7 @@ CDP and self-skip if Chrome isn't on the path. Run `npm ci` first:
 ## Credits
 
 * Art, design, and original code by [Federico Curzel](https://github.com/curzel-it)
-* Music by [Filippo Vicarelli](https://www.filippovicarelli.com/8bit-game-background-music)
+* Music by [MusicBox](https://github.com/curzel-it/musicbox), on [radio.curzel.it](https://radio.curzel.it)
 * Sound effects by [SubspaceAudio](https://opengameart.org/content/512-sound-effects-8-bit-style)
 * Font by [HarvettFox96](https://dl.dafont.com/dl/?f=pixel_operator)
 

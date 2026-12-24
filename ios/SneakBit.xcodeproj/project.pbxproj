@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B9C1A0000000000000000003 /* MusicBox in Frameworks */ = {isa = PBXBuildFile; productRef = B9C1A0000000000000000002 /* MusicBox */; };
 		A1B2C3D40000000000000002 /* web in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000001 /* web */; };
 /* End PBXBuildFile section */
 
@@ -28,6 +29,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B9C1A0000000000000000003 /* MusicBox in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -71,6 +73,7 @@
 			);
 			name = SneakBit;
 			packageProductDependencies = (
+				B9C1A0000000000000000002 /* MusicBox */,
 			);
 			productName = SneakBit;
 			productReference = 1E4F61972FF2C88200CF4084 /* SneakBit.app */;
@@ -100,6 +103,9 @@
 			);
 			mainGroup = 1E4F618E2FF2C88200CF4084;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B9C1A0000000000000000001 /* XCLocalSwiftPackageReference "../../musicbox/platforms/apple" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1E4F61982FF2C88200CF4084 /* Products */;
 			projectDirPath = "";
@@ -384,6 +390,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B9C1A0000000000000000001 /* XCLocalSwiftPackageReference "../../musicbox/platforms/apple" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../musicbox/platforms/apple;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B9C1A0000000000000000002 /* MusicBox */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MusicBox;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 1E4F618F2FF2C88200CF4084 /* Project object */;
 }
