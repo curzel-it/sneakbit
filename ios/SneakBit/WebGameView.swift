@@ -94,6 +94,9 @@ struct WebGameView {
         // the write half comes back over a message handler instead.
         config.userContentController.add(SaveMirrorHandler(), name: kSaveMirrorHandler)
 
+        // The music, played natively rather than as musicbox's wasm.
+        config.userContentController.addScriptMessageHandler(coordinator.music, contentWorld: .page,
+                                                             name: NativeMusic.name)
         #if os(macOS)
         config.userContentController.add(coordinator.screen, name: kScreenPort)
         config.userContentController.addUserScript(WKUserScript(source: kScreenShim,
@@ -162,6 +165,7 @@ struct WebGameView {
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+        let music = NativeMusic()
         #if os(macOS)
         let screen = NativeScreen()
 

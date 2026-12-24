@@ -20,7 +20,7 @@ android {
         applicationId = "it.curzel.bitscape"
         minSdk = 24
         targetSdk = 36
-        versionCode = 78
+        versionCode = 81
         versionName = "2.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -45,6 +45,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":musicbox"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

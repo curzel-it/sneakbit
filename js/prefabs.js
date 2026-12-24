@@ -160,7 +160,6 @@ function emptyInteriorRaw(zoneId) {
     entities: [],
     ephemeral_state: false,
     light_conditions: "Day",
-    soundtrack: null,
     world_type: "HouseInterior",
   };
 }

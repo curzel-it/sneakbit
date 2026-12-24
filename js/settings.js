@@ -22,7 +22,7 @@ const DEFAULTS = {
   // of SUPPORTED_LANGUAGES. Changing it requires a reload (the string table
   // is fetched once at startup) — the settings panel handles that.
   language: "auto",
-  // Start muted by default — see defaultMuted() for the desktop exception.
+  // Start muted by default — see defaultMuted() for the desktop exceptions.
   // firstLaunch.js promotes this to a persisted `muted` on the very first
   // visit, but applyFirstLaunch runs *after* loadAudio / installMusic /
   // installToast — leaving a small window where any sound (a footstep from
@@ -46,17 +46,16 @@ const DEFAULTS = {
   touchControls: "joystick",
 };
 
-// Whether a fresh install should start muted. The desktop shell is the one
-// place it shouldn't: Steam launched the app deliberately, it owns its own
-// window rather than sharing a tab with whatever else the player has open,
-// and Electron's autoplay policy never blocks a sound — so a silent launch
-// reads as a broken game. A browser tab and both mobile shells still start
-// quiet. Only affects first launch; a saved `muted` always wins.
+// Whether a fresh install should start muted. The desktop apps shouldn't: the
+// Steam app and the Mac App Store one (marked by its screen shim) were launched
+// deliberately and own their window, so a silent launch reads as a broken game.
+// A browser tab and both mobile apps still start quiet. Only affects first
+// launch; a saved `muted` always wins.
 //
 // Safe to call at loadSettings() time: main.js awaits initNativeBridge()
 // before it, so the platform is already known.
 export function defaultMuted() {
-  return getNativeState()?.platform !== "electron";
+  return getNativeState()?.platform !== "electron" && !globalThis.__shellScreen;
 }
 
 let current = { ...DEFAULTS };

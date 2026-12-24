@@ -24,6 +24,16 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..");
 const OUT_DIR = join(REPO_ROOT, "_site");
 
+// The mobile and Mac apps play musicbox natively, so --native leaves its web build out.
+const NATIVE = process.argv.includes("--native");
+const withoutWebMusic = {
+  name: "without-web-music",
+  setup(b) {
+    b.onResolve({ filter: /musicbox\/web\/index\.js$/ }, () => ({ path: "musicbox", namespace: "absent" }));
+    b.onLoad({ filter: /.*/, namespace: "absent" }, () => ({ contents: "export {};" }));
+  },
+};
+
 // Top-level entries that must NOT ship: source modules (bundled instead),
 // tooling, tests, the server, VCS/CI/editor metadata, and dev cruft. Anything
 // else at the repo root (data/, assets/, docs/, favicon, …) is copied as-is,
@@ -82,6 +92,7 @@ async function build() {
       join(REPO_ROOT, "js/siteAccount.js"),
     ],
     bundle: true,
+    plugins: NATIVE ? [withoutWebMusic] : [],
     format: "esm",
     minify: true,
     sourcemap: true,

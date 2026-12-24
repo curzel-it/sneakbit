@@ -23,7 +23,7 @@ const SITE_DIR = join(REPO_ROOT, "_site");
 /** Run the production web build (esbuild bundle + copied runtime assets). */
 export function buildSite() {
   console.log("stage-web: running web build…");
-  execFileSync("node", [join(HERE, "build.mjs")], { stdio: "inherit", cwd: REPO_ROOT });
+  execFileSync("node", [join(HERE, "build.mjs"), "--native"], { stdio: "inherit", cwd: REPO_ROOT });
 }
 
 /**

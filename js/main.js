@@ -25,7 +25,7 @@ import { loadSettings, getSettings, resolveLanguage } from "./settings.js";
 import { installMenu, isMenuOpen } from "./menu.js";
 import { installTransitions, findTeleporterAt, travelTo, tileInFrontOf } from "./transitions.js";
 import { checkPickup } from "./pickups.js";
-import { installMusic, playTrack } from "./music.js";
+import { installMusic } from "./music.js";
 import { installTouchControls, setInteractPrompt, updateTouchCombat } from "./touch.js";
 import { installToast, showToast } from "./toast.js";
 import { installShooting, tickShooting, tryShoot, tryShootForSlot } from "./shooting.js";
@@ -312,7 +312,6 @@ async function main() {
   }
   if (state.zone) {
     markVisited(state.zone.id);
-    if (state.zone.soundtrack) playTrack(state.zone.soundtrack);
   }
 
   // Wire switchRole's state-handler registry so role transitions can
@@ -586,7 +585,6 @@ async function initOfflineState() {
 async function rebuildOfflineState() {
   await initOfflineState();
   markVisited(state.zone.id);
-  if (state.zone.soundtrack) playTrack(state.zone.soundtrack);
 }
 
 // switchRole onEnterGuest callback. The guest's view comes from the

@@ -10,7 +10,7 @@ import { isDungeonSolvable } from "../js/dungeonSolver.js";
 
 const TOP_LEVEL_KEYS = [
   "id", "world_type", "biome_tiles", "construction_tiles", "entities",
-  "cutscenes", "light_conditions", "soundtrack", "ephemeral_state", "revision",
+  "cutscenes", "light_conditions", "ephemeral_state", "revision",
 ];
 
 const ENTITY_KEYS = [

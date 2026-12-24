@@ -28,6 +28,9 @@ the same store page:
   caches a sentinel, and every upload after that needs only `STEAM_USERNAME` in
   `.env`. No password passes through this repo. (`STEAM_PASSWORD` is honoured if you
   set it, but the sentinel is the path that doesn't put one in a file.)
+- **For the mac app**, a *Developer ID Application* certificate in the keychain, and
+  `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` in `.env`, the same App Store
+  Connect key `npm run testflight` uses.
 - Everything else is already in the repo: `npm ci` gets electron, electron-builder and
   `@curzel-it/steam-tools`, and the icons live in `build/icon.{icns,ico,png}`.
 
@@ -42,6 +45,7 @@ mac architecture. Ids are not secrets and are committed; the credential is not.
 ```bash
 npm test              # unit + e2e, both green
 npm run dist          # clean build → dist/{mac-arm64,win-unpacked,linux-unpacked}
+                      # and has Apple notarize the mac app, minutes more
                       # then smoke-test the packaged app (below)
 npm run steam         # uploads all three depots; does NOT set anything live
 ```
@@ -50,6 +54,12 @@ npm run steam         # uploads all three depots; does NOT set anything live
 then runs electron-builder with `dir` targets — Steam wants a plain folder tree, not
 an installer. Per-platform arch is pinned in `package.json`'s `build` block, not on
 the CLI (the CLI's `--x64` would apply to every platform at once).
+
+The mac app is signed with the Developer ID certificate pinned by `identity` in the
+`mac` build config, and the build fails if the keychain does not have it. Last,
+`tools/notarize.mjs` submits the app to Apple and staples the ticket to it, so it also
+opens when downloaded outside Steam. If only that step fails, run
+`node tools/notarize.mjs` again rather than the whole build.
 
 ### Smoke-test before uploading
 
@@ -156,14 +166,6 @@ past the higher of the two.
 
 ## Known gaps
 
-- **macOS signing is deliberately ad-hoc**, pinned by `"identity": "-"` in the `mac`
-  build config. Left unset, electron-builder signs with whatever certificate it finds
-  in the local keychain — on this machine that was an *Apple Development* cert, which
-  is a development identity, expires yearly, and makes the artifact depend on who
-  built it. Ad-hoc is fine for Steam: depot content isn't quarantined, so Gatekeeper
-  never assesses it. It is *not* enough to distribute the `.app` outside Steam — that
-  needs a Developer ID Application certificate (swap it into `identity`) plus
-  notarization, neither of which is set up.
 - **macOS is arm64-only.** Intel Macs can't run it, and Steam has no per-arch flag
   on a macOS depot to hide it from them. Building universal (`"arch": ["arm64", "x64"]`
   in the `mac` target) is the fix if an Intel report comes in; it roughly doubles the

@@ -91,7 +91,6 @@ export function buildZone(raw) {
     constructionRow,
     collision,
     entities,
-    soundtrack: raw.soundtrack ?? null,
     lightConditions: raw.light_conditions ?? "Day",
     ephemeralState: !!raw.ephemeral_state,
     _cutscenesRaw: raw.cutscenes ?? [],

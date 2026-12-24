@@ -18,9 +18,6 @@
 // and the clips decoded, on the first keypress / pointerdown / touchend: one
 // made earlier is held suspended and the browser complains. The native shells
 // allow audio without a gesture and decode at boot.
-//
-// Music stays on HTMLAudioElement (music.js) — that's a single streaming
-// element, which is exactly what media elements are good at.
 
 import { isNativeShell } from "./nativeBridge.js";
 

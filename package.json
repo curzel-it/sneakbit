@@ -1,6 +1,6 @@
 {
   "name": "sneakbit",
-  "version": "2.0.3",
+  "version": "2.0.6",
   "private": true,
   "type": "module",
   "main": "electron/main.js",
@@ -24,7 +24,7 @@
     "serve": "node tools/serve.mjs",
     "dev": "node tools/serve.mjs",
     "electron": "npm run build && electron .",
-    "dist": "rm -rf dist && npm run build && electron-builder --mac --win --linux",
+    "dist": "rm -rf dist && npm run build && electron-builder --mac --win --linux && node tools/notarize.mjs",
     "steam": "steam-upload",
     "steam:smoketest": "steam-upload --live smoketest",
     "itch": "node tools/itch.mjs"
@@ -44,7 +44,8 @@
     "mac": {
       "target": [{ "target": "dir", "arch": ["arm64"] }],
       "category": "public.app-category.games",
-      "identity": "-"
+      "identity": "Federico Curzel (9L5V9XNS25)",
+      "forceCodeSigning": true
     },
     "win": {
       "target": [{ "target": "dir", "arch": ["x64"] }]
@@ -63,6 +64,7 @@
     "electron": "^42.3.2",
     "electron-builder": "^26.8.1",
     "esbuild": "0.28.1",
+    "musicbox": "github:curzel-it/musicbox",
     "ssh2": "1.17.0"
   }
 }

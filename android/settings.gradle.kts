@@ -24,3 +24,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "SneakBit"
 include(":app")
+// musicbox's player, built from the checkout beside this repo.
+include(":musicbox")
+project(":musicbox").projectDir = file("../../musicbox/platforms/android/musicbox")
