@@ -35,6 +35,11 @@ const CHUNK_PX = CHUNK_TILES * TILE_SIZE;
 // for a single whole-zone bake of the largest map.
 const MAX_CHUNKS = 64;
 
+// Tiles are composed here and copied to their chunk in one draw. The biome sheet
+// lives in CPU memory (see biomeSheet.js), and WebKit copies the whole of it for
+// every draw into an accelerated canvas: 80 ms a chunk frame instead of 0.5.
+let scratch = null;
+
 // Insertion order doubles as LRU: re-inserting on read moves an entry to the
 // back, so the first key is always the least recently used.
 const chunks = new Map(); // "<zoneKey>:<cx>:<cy>" -> { frames: [canvas] }
@@ -124,11 +129,14 @@ function bake(zone, cx, cy) {
 }
 
 function bakeFrame(zone, biomeSheet, constructionSheet, cx, cy, frame) {
-  const cv = document.createElement("canvas");
-  cv.width = CHUNK_PX;
-  cv.height = CHUNK_PX;
-  const ctx = cv.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
+  if (!scratch) {
+    scratch = document.createElement("canvas");
+    scratch.width = CHUNK_PX;
+    scratch.height = CHUNK_PX;
+    scratch.getContext("2d", { willReadFrequently: true }).imageSmoothingEnabled = false;
+  }
+  const ctx = scratch.getContext("2d");
+  ctx.clearRect(0, 0, CHUNK_PX, CHUNK_PX);
 
   const x0 = cx * CHUNK_TILES;
   const y0 = cy * CHUNK_TILES;
@@ -155,5 +163,10 @@ function bakeFrame(zone, biomeSheet, constructionSheet, cx, cy, frame) {
         TILE_SIZE, TILE_SIZE, dx, dy, TILE_SIZE, TILE_SIZE);
     }
   }
+
+  const cv = document.createElement("canvas");
+  cv.width = CHUNK_PX;
+  cv.height = CHUNK_PX;
+  cv.getContext("2d").drawImage(scratch, 0, 0);
   return cv;
 }
