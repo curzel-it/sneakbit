@@ -20,7 +20,7 @@ android {
         applicationId = "it.curzel.bitscape"
         minSdk = 24
         targetSdk = 36
-        versionCode = 78
+        versionCode = 79
         versionName = "2.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
