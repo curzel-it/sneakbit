@@ -53,3 +53,12 @@ test("defaultMuted follows the shell, not the saved settings", () => {
   _resetNativeBridgeForTesting(null);
   assert.equal(defaultMuted(), true);
 });
+
+test("the Mac app starts with sound on", () => {
+  globalThis.__shellScreen = {};
+  try {
+    assert.equal(freshLoad("ios", null).muted, false);
+  } finally {
+    delete globalThis.__shellScreen;
+  }
+});
