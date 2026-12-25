@@ -214,6 +214,9 @@ server {
     location = /play  { return 301 /$is_args$args; }
     location = /play/ { return 301 /$is_args$args; }
 
+    # The privacy policy is the one on curzel.it.
+    location = /privacy.html { return 301 https://curzel.it/privacy.html; }
+
     # Static game client (hashed bundle, assets/, data/, index.html).
     location / {
         try_files $uri $uri/ /index.html;
@@ -751,6 +754,8 @@ async function stepHealth(env) {
     `echo "legacy:$legacy" && ` +
     `echo "$legacy" | grep -q '^301 https://${SERVER_NAME}/$' && ` +
     `echo 'legacy-redirect:ok' && ` +
+    `curl -sk -o /dev/null -w '%{http_code} %{redirect_url}' https://${SERVER_NAME}/privacy.html | grep -q '^301 https://curzel.it/privacy.html$' && ` +
+    `echo 'privacy-redirect:ok' && ` +
     versionCheck +
     `curl -fsSk https://${SERVER_NAME}/metrics | ` +
     `  grep -q '"connections"' && ` +

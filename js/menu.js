@@ -181,7 +181,7 @@ export function installMenu(stateGetter) {
         <li>Music by MusicBox, on <a href="https://radio.curzel.it" target="_blank" rel="noopener">radio.curzel.it</a></li>
         <li>Sound effects by <a href="https://opengameart.org/content/512-sound-effects-8-bit-style" target="_blank" rel="noopener">SubspaceAudio</a></li>
         <li>Font by <a href="https://dl.dafont.com/dl/?f=pixel_operator" target="_blank" rel="noopener">HarvettFox96</a></li>
-        <li><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></li>
+        <li><a href="https://curzel.it/privacy.html" target="_blank" rel="noopener">Privacy Policy</a></li>
         <li><a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a></li>
       </ul>
       <div class="menu-row menu-controls">

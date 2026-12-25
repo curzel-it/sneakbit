@@ -127,7 +127,7 @@ function legalFooter(lead) {
     class: "account-legal",
     html: `${lead} ` +
       `<a href="/terms.html" target="_blank" rel="noopener">Terms</a> and ` +
-      `<a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.`,
+      `<a href="https://curzel.it/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.`,
   });
 }
 

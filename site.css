@@ -1,4 +1,4 @@
-/* Shared look for the non-game pages: /account/, /privacy.html, /terms.html.
+/* Shared look for the non-game pages: /account/, /terms.html.
    The base reset, typography, link/image defaults and the top nav live here so
    they stay consistent; page-specific layout (the account card, the legal
    prose) stays inline in each page. Ships verbatim — not bundled, not
