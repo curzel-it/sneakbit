@@ -19,6 +19,7 @@ import * as esbuild from "esbuild";
 import { rmSync, cpSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appVersionDefine } from "./appVersionDefine.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..");
@@ -97,6 +98,7 @@ async function build() {
     minify: true,
     sourcemap: true,
     target: "es2022",
+    define: appVersionDefine,
     entryNames: "[name]-[hash]",
     // Code-splitting so the two entries share one copy of the modules they
     // both pull in (and any dynamic import lands in its own lazy chunk)

@@ -25,12 +25,12 @@ const IOS_WEB = join(REPO_ROOT, "ios", "web");
  * @returns {number} the new build number
  */
 export function buildIos() {
+  console.log(`build-ios: electron version ${bumpElectronVersion(REPO_ROOT)}`);
   buildSite();
   const mb = stageRuntime(IOS_WEB);
   console.log(`build-ios: staged web bundle into ios/web/ (${mb} MB)`);
   const build = bumpBuildNumber(REPO_ROOT);
   console.log(`build-ios: build number ${build}`);
-  console.log(`build-ios: electron version ${bumpElectronVersion(REPO_ROOT)}`);
   return build;
 }
 

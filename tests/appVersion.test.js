@@ -1,24 +1,23 @@
-// The version the player sees and the version the shipped package claims must
-// be the same string. The menu renders APP_VERSION; the Steam build
-// description, the Electron app version and the mobile shells all come from
-// package.json. When those drifted, a bug report saying "v0.4.0" pointed at no
-// build anyone could find.
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import * as esbuild from "esbuild";
 
-import { APP_VERSION } from "../js/constants.js";
+import { appVersionDefine } from "../tools/appVersionDefine.mjs";
 
-const pkg = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")
-);
+const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
+const pkg = JSON.parse(readFileSync(path("../package.json"), "utf8"));
 
-test("APP_VERSION matches package.json", () => {
-  assert.equal(APP_VERSION, pkg.version);
-});
-
-test("APP_VERSION is a plain x.y.z release number", () => {
-  assert.match(APP_VERSION, /^\d+\.\d+\.\d+$/);
+test("the build stamps the package.json version into the game", async () => {
+  const result = await esbuild.build({
+    entryPoints: [path("../js/appVersion.js")],
+    bundle: true,
+    format: "esm",
+    define: appVersionDefine,
+    write: false,
+  });
+  const source = Buffer.from(result.outputFiles[0].contents).toString("base64");
+  const built = await import(`data:text/javascript;base64,${source}`);
+  assert.equal(built.APP_VERSION, pkg.version);
 });

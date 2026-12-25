@@ -7,7 +7,7 @@
 
 import { getSettings, saveSettings } from "./settings.js";
 import { playSfx } from "./audio.js";
-import { APP_VERSION } from "./constants.js";
+import { APP_VERSION } from "./appVersion.js";
 import { clearProgress } from "./save.js";
 import { renderInventoryInto } from "./inventoryScreen.js";
 import { isCreativeMode } from "./creativeMode.js";

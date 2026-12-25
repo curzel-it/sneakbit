@@ -27,12 +27,12 @@ const ANDROID_WEB = join(REPO_ROOT, "android", "app", "src", "main", "assets", "
  * @returns {number} the new build number
  */
 export function buildAndroid() {
+  console.log(`build-android: electron version ${bumpElectronVersion(REPO_ROOT)}`);
   buildSite();
   const mb = stageRuntime(ANDROID_WEB);
   console.log(`build-android: staged web bundle into android/app/src/main/assets/web/ (${mb} MB)`);
   const build = bumpBuildNumber(REPO_ROOT);
   console.log(`build-android: build number ${build}`);
-  console.log(`build-android: electron version ${bumpElectronVersion(REPO_ROOT)}`);
   return build;
 }
 
